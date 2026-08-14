@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "338182305226",
+    "project_id": "decormate-37",
+    "storage_bucket": "decormate-37.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:338182305226:android:a75a8878b297aa58728b33",
+        "android_client_info": {
+          "package_name": "com.company.decormate"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "338182305226-ouprpqhq70rt5b478ptq26tih4p4f7ck.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAWkXQID1WQ8lEL7Ge0nohCmXmBzMGZEX4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "338182305226-5suho1iqgoj882eg3r28sv02ea9k89ja.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

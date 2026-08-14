@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DecorMate API Debug</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            padding: 20px; 
+            background-color: #f5f5f5;
+        }
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 10px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button { 
+            padding: 10px 20px; 
+            margin: 5px; 
+            border: none; 
+            background: #4CAF50; 
+            color: white; 
+            border-radius: 5px; 
+            cursor: pointer;
+        }
+        button:hover { background: #45a049; }
+        .error { color: red; }
+        .success { color: green; }
+        .log { 
+            background: #f9f9f9; 
+            padding: 10px; 
+            margin: 10px 0; 
+            border-radius: 5px; 
+            border-left: 4px solid #2196F3;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 DecorMate API Debug Tool</h1>
+        
+        <div>
+            <h3>API Configuration:</h3>
+            <p><strong>Base URL:</strong> <span id="api-url">http://10.0.0.42:5000</span></p>
+            <p><strong>Status:</strong> <span id="status">Not tested</span></p>
+        </div>
+
+        <div>
+            <input type="text" id="message-input" placeholder="Enter your furniture question..." value="I need a modern sofa for my living room">
+            <br>
+            <button onclick="testRegularEndpoint()">🔄 Test Regular API</button>
+            <button onclick="testStreamingEndpoint()">🌊 Test Streaming API</button>
+            <button onclick="testCORS()">🌐 Test CORS</button>
+            <button onclick="clearLogs()">🗑️ Clear Logs</button>
+        </div>
+
+        <div id="logs"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://10.0.0.42:5000';
+        
+        function log(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const logDiv = document.createElement('div');
+            logDiv.className = `log ${type}`;
+            logDiv.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
+            logs.appendChild(logDiv);
+            logs.scrollTop = logs.scrollHeight;
+            console.log(message);
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+        }
+
+        async function testRegularEndpoint() {
+            const message = document.getElementById('message-input').value;
+            log(`🚀 Starting regular API test with message: "${message}"`);
+            
+            try {
+                const requestPayload = {
+                    message: message,
+                    userId: 'test-web-user',
+                    context: {}
+                };
+                
+                log(`📤 Request payload: ${JSON.stringify(requestPayload, null, 2)}`);
+                
+                const response = await fetch(`${API_BASE_URL}/furniture-chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestPayload)
+                });
+                
+                log(`✅ Response received: ${response.status} ${response.statusText}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                log(`📥 Response data: ${JSON.stringify(data, null, 2)}`, 'success');
+                
+                document.getElementById('status').textContent = '✅ Working';
+                document.getElementById('status').className = 'success';
+                
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                log(`❌ Error details: ${JSON.stringify(error, Object.getOwnPropertyNames(error), 2)}`, 'error');
+                
+                document.getElementById('status').textContent = '❌ Failed';
+                document.getElementById('status').className = 'error';
+                
+                // Additional CORS error detection
+                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                    log('🚨 This looks like a CORS error. The backend may not be allowing requests from this origin.', 'error');
+                }
+            }
+        }
+
+        async function testStreamingEndpoint() {
+            const message = document.getElementById('message-input').value;
+            log(`🌊 Starting streaming API test with message: "${message}"`);
+            
+            try {
+                const requestPayload = {
+                    message: message,
+                    userId: 'test-web-user',
+                    context: {}
+                };
+                
+                log(`📤 Streaming request payload: ${JSON.stringify(requestPayload, null, 2)}`);
+                
+                const response = await fetch(`${API_BASE_URL}/furniture-chat-stream`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'text/event-stream',
+                    },
+                    body: JSON.stringify(requestPayload)
+                });
+                
+                log(`✅ Streaming response received: ${response.status} ${response.statusText}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const reader = response.body?.getReader();
+                if (!reader) {
+                    throw new Error('No response body reader available');
+                }
+                
+                log('🔄 Starting to read streaming response...');
+                const decoder = new TextDecoder();
+                let buffer = '';
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) {
+                        log('✅ Streaming completed', 'success');
+                        break;
+                    }
+                    
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\\n');
+                    buffer = lines.pop() || '';
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                log(`📨 SSE Data: ${JSON.stringify(data)}`, 'success');
+                            } catch (parseError) {
+                                log(`❌ Error parsing SSE data: ${parseError.message}`, 'error');
+                                log(`Raw line: ${line}`, 'error');
+                            }
+                        }
+                    }
+                }
+                
+            } catch (error) {
+                log(`❌ Streaming error: ${error.message}`, 'error');
+                log(`❌ Error details: ${JSON.stringify(error, Object.getOwnPropertyNames(error), 2)}`, 'error');
+            }
+        }
+
+        async function testCORS() {
+            log('🌐 Testing CORS configuration...');
+            
+            try {
+                // Simple OPTIONS request to check CORS
+                const response = await fetch(`${API_BASE_URL}/furniture-chat`, {
+                    method: 'OPTIONS'
+                });
+                
+                log(`✅ CORS preflight response: ${response.status} ${response.statusText}`);
+                
+                // Check CORS headers
+                const corsHeaders = {
+                    'Access-Control-Allow-Origin': response.headers.get('Access-Control-Allow-Origin'),
+                    'Access-Control-Allow-Methods': response.headers.get('Access-Control-Allow-Methods'),
+                    'Access-Control-Allow-Headers': response.headers.get('Access-Control-Allow-Headers')
+                };
+                
+                log(`📋 CORS Headers: ${JSON.stringify(corsHeaders, null, 2)}`, 'success');
+                
+            } catch (error) {
+                log(`❌ CORS test failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Test on page load
+        window.onload = function() {
+            log('🔍 DecorMate API Debug Tool loaded');
+            log(`📍 Testing API at: ${API_BASE_URL}`);
+        };
+    </script>
+</body>
+</html>
